@@ -786,7 +786,7 @@
     .modal-note a { color: var(--accent); text-decoration: none; }
     .modal-note a:hover { text-decoration: underline; }
 
-    /* Full-Screen Background Image Mode */
+    /* Full-Screen Background Image Mode (Notepad UI sits below the 100dvh background image) */
     .bg-layer {
       display: none;
       position: fixed;
@@ -811,23 +811,21 @@
       height: 100dvh;
       flex-shrink: 0;
     }
-    .bg-hotspot {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 40px;
-      height: 40px;
-      z-index: 60;
-      background: transparent;
-      border: none;
-      cursor: default;
+    .notepad-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+      background: var(--editor-bg);
     }
 
-    body.bg-mode .tabbar,
-    body.bg-mode .menubar,
-    body.bg-mode .statusbar {
-      display: none !important;
+    body.bg-mode {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     body.bg-mode .bg-layer {
       display: block;
@@ -835,32 +833,16 @@
     body.bg-mode .bg-spacer {
       display: block;
     }
-    body.bg-mode .bg-hotspot {
-      display: block;
-    }
-    body.bg-mode .editor-area {
-      position: relative;
-      z-index: 10;
-      background: transparent;
-      padding: 0;
-    }
-    body.bg-mode .bg-chat-sheet {
-      background: var(--editor-bg);
-      padding: 14px 18px calc(28px + env(safe-area-inset-bottom));
-      min-height: 220px;
-    }
-    @media (max-width: 640px) {
-      body.bg-mode .bg-chat-sheet {
-        padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
-      }
-    }
   </style>
 </head>
 <body>
-  <!-- Full-screen Background Layer & Invisible Exit Hotspot (double-tap/click top-left or Ctrl+B) -->
+  <!-- Full-screen Background Layer -->
   <div class="bg-layer" id="bgLayer"><img id="bgImage" alt="" /></div>
-  <button class="bg-hotspot" id="bgHotspot" type="button" aria-label="Toggle Notepad UI"></button>
   <input id="bgFileInput" type="file" accept="image/*" hidden />
+  <div class="bg-spacer" id="bgSpacer"></div>
+
+  <!-- Full Notepad UI (always at bottom when Background mode is active) -->
+  <div class="notepad-shell" id="notepadShell">
   <!-- Tab Bar -->
   <div class="tabbar">
     <div class="app-icon" title="Notepad">
@@ -940,13 +922,10 @@
   <!-- Main Notepad Canvas -->
   <main class="editor-area" id="editorArea">
     <div class="document-flow" id="documentFlow">
-      <div class="bg-spacer" id="bgSpacer"></div>
-      <div class="bg-chat-sheet" id="bgChatSheet">
-        <div id="entriesContainer"></div>
-        <div class="inline-composer">
-          <div class="pending-strip" id="pendingStrip"></div>
-          <textarea id="promptInput" rows="2" enterkeyhint="send" spellcheck="false" autocomplete="off"></textarea>
-        </div>
+      <div id="entriesContainer"></div>
+      <div class="inline-composer">
+        <div class="pending-strip" id="pendingStrip"></div>
+        <textarea id="promptInput" rows="2" enterkeyhint="send" spellcheck="false" autocomplete="off"></textarea>
       </div>
     </div>
   </main>
@@ -970,6 +949,7 @@
       <span class="hide-mobile">UTF-8</span>
     </div>
   </footer>
+  </div>
 
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal">
@@ -1107,7 +1087,6 @@
       const mDarkMode = document.getElementById("mDarkMode");
       const bgFileInput = document.getElementById("bgFileInput");
       const bgImage = document.getElementById("bgImage");
-      const bgHotspot = document.getElementById("bgHotspot");
       const chkWrap = document.getElementById("chkWrap");
       const chkStatus = document.getElementById("chkStatus");
       const chkThoughts = document.getElementById("chkThoughts");
@@ -1382,12 +1361,18 @@
         }
       }
 
+      function scrollToBgTop() {
+        document.body.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
+
       function setBgMode(enabled) {
         bgMode = enabled && !!bgDataUrl;
         document.body.classList.toggle("bg-mode", bgMode);
         if (bgMode) {
           promptInput.blur();
-          editorArea.scrollTop = 0;
+          scrollToBgTop();
         }
       }
 
@@ -1863,7 +1848,7 @@
         // In Background mode, jump immediately to the very top so only the full image is visible
         if (bgMode) {
           promptInput.blur();
-          editorArea.scrollTop = 0;
+          scrollToBgTop();
         }
 
         const assistantUI = appendEntryDOM("assistant", { text: "" });
@@ -2022,7 +2007,7 @@
           abortController = null;
           updateStatusCounts();
           if (bgMode) {
-            editorArea.scrollTop = 0;
+            scrollToBgTop();
           } else {
             promptInput.focus();
           }
@@ -2236,12 +2221,10 @@
         autoResize();
       }
 
-      // Click anywhere in empty editor space focuses the cursor (disabled on bg-spacer so top stays on image)
+      // Click anywhere in empty editor space focuses the cursor
       editorArea.addEventListener("click", (e) => {
-        if (e.target === editorArea || e.target.id === "documentFlow" || e.target.id === "bgChatSheet" || e.target.classList.contains("inline-composer")) {
-          if (!bgMode || e.target.id === "bgChatSheet" || e.target.classList.contains("inline-composer")) {
-            promptInput.focus();
-          }
+        if (e.target === editorArea || e.target.id === "documentFlow" || e.target.classList.contains("inline-composer")) {
+          promptInput.focus();
         }
       });
 
@@ -2330,18 +2313,6 @@
       mClearBg.addEventListener("click", () => {
         closeMenus();
         clearBackgroundImage();
-      });
-
-      // Double-tap / double-click top-left invisible hotspot to toggle back to Notepad UI
-      let lastHotspotTap = 0;
-      bgHotspot.addEventListener("click", () => {
-        const now = Date.now();
-        if (now - lastHotspotTap < 400) {
-          setBgMode(false);
-          lastHotspotTap = 0;
-        } else {
-          lastHotspotTap = now;
-        }
       });
 
       mDarkMode.addEventListener("click", () => {

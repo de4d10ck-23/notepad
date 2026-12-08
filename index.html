@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Untitled - Notepad</title>
+  <style>
+    :root {
+      --tabbar-bg: #eef2f6;
+      --tab-active-bg: #ffffff;
+      --tab-hover-bg: #e3e8ee;
+      --menubar-bg: #f9f9f9;
+      --editor-bg: #ffffff;
+      --statusbar-bg: #f3f3f3;
+      --border: #e5e5e5;
+      --border-strong: #d1d1d1;
+      --text: #1b1b1b;
+      --text-muted: #5f5f5f;
+      --text-faint: #8a8a8a;
+      --menu-bg: #ffffff;
+      --menu-hover: #f0f0f0;
+      --accent: #0067c0;
+      --code-bg: #f6f6f6;
+      --modal-backdrop: rgba(0, 0, 0, 0.28);
+      --danger: #c42b1c;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+      --font-ui: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-editor: "Consolas", "Cascadia Mono", "Courier New", ui-monospace, monospace;
+      --editor-size: 14px;
+    }
+
+    [data-theme="dark"] {
+      --tabbar-bg: #202020;
+      --tab-active-bg: #2c2c2c;
+      --tab-hover-bg: #282828;
+      --menubar-bg: #2c2c2c;
+      --editor-bg: #272727;
+      --statusbar-bg: #202020;
+      --border: #383838;
+      --border-strong: #4a4a4a;
+      --text: #f3f3f3;
+      --text-muted: #ababab;
+      --text-faint: #787878;
+      --menu-bg: #2c2c2c;
+      --menu-hover: #383838;
+      --accent: #4cc2ff;
+      --code-bg: #1e1e1e;
+      --modal-backdrop: rgba(0, 0, 0, 0.55);
+      --danger: #ff7b72;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-ui);
+      background: var(--editor-bg);
+      color: var(--text);
+      user-select: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Windows 11 Notepad Tab Bar */
+    .tabbar {
+      height: 36px;
+      background: var(--tabbar-bg);
+      display: flex;
+      align-items: flex-end;
+      padding: 0 8px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .app-icon {
+      width: 28px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+
+    .app-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .tabs-list {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: calc(100% - 70px);
+    }
+    .tabs-list::-webkit-scrollbar { display: none; }
+
+    .tab {
+      height: 30px;
+      min-width: 120px;
+      max-width: 200px;
+      padding: 0 8px 0 12px;
+      border-radius: 7px 7px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: default;
+      transition: background 0.1s;
+      flex-shrink: 0;
+    }
+
+    .tab:hover:not(.active) {
+      background: var(--tab-hover-bg);
+    }
+
+    .tab.active {
+      background: var(--tab-active-bg);
+      color: var(--text);
+      font-weight: 500;
+      box-shadow: 0 -1px 0 var(--border), -1px 0 0 var(--border), 1px 0 0 var(--border);
+    }
+
+    .tab-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-close {
+      width: 18px;
+      height: 18px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tab-close:hover {
+      background: var(--menu-hover);
+      color: var(--text);
+    }
+
+    .new-tab-btn {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 2px;
+      margin-left: 2px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .new-tab-btn:hover {
+      background: var(--tab-hover-bg);
+      color: var(--text);
+    }
+
+    /* Menu Bar (File, Edit, View + Settings gear on right) */
+    .menubar {
+      height: 34px;
+      background: var(--menubar-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 30;
+    }
+
+    .menu-left {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .menu-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .menu-item {
+      position: relative;
+    }
+
+    .menu-trigger {
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .menu-trigger:hover,
+    .menu-item.open .menu-trigger {
+      background: var(--menu-hover);
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .icon-btn:hover {
+      background: var(--menu-hover);
+      color: var(--text);
+    }
+
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      min-width: 230px;
+      background: var(--menu-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 4px;
+      z-index: 50;
+    }
+
+    .menu-item.open .dropdown {
+      display: block;
+    }
+
+    .dropdown-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .dropdown-btn:hover:not(:disabled) {
+      background: var(--menu-hover);
+    }
+
+    .dropdown-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .shortcut {
+      font-size: 11.5px;
+      color: var(--text-faint);
+    }
+
+    .dropdown-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 6px;
+    }
+
+    .check-mark {
+      display: inline-block;
+      width: 14px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Main Notepad Canvas */
+    .editor-area {
+      flex: 1;
+      background: var(--editor-bg);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 18px 28px;
+      cursor: text;
+      user-select: text;
+      font-family: var(--font-editor);
+      font-size: var(--editor-size);
+      line-height: 1.55;
+    }
+
+    .editor-area.nowrap {
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .document-flow {
+      width: 100%;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .entry {
+      margin-bottom: 14px;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .entry.user {
+      color: var(--text);
+    }
+
+    .entry.assistant {
+      color: var(--text);
+    }
+
+    .entry.error {
+      color: var(--danger);
+    }
+
+    .entry-prefix {
+      color: var(--text-faint);
+      user-select: none;
+      margin-right: 4px;
+    }
+
+    .entry-attachments {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 4px;
+    }
+
+    .file-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-editor);
+      font-size: var(--editor-size);
+      color: var(--text);
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .file-tag button {
+      border: none;
+      background: transparent;
+      color: var(--text-faint);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 2px;
+    }
+    .file-tag button:hover { color: var(--text); }
+
+    /* Thought block (plain text, no borders or colors) */
+    details.thought-box {
+      margin: 4px 0 6px;
+      color: var(--text);
+      font-size: var(--editor-size);
+    }
+    details.thought-box summary {
+      cursor: pointer;
+      user-select: none;
+    }
+    details.thought-box .thought-content {
+      white-space: pre-wrap;
+      margin-top: 4px;
+    }
+
+    /* Pure Notepad plain-white formatting (no borders, no container colors) */
+    .md p { margin-bottom: 8px; }
+    .md p:last-child { margin-bottom: 0; }
+    .md h1, .md h2, .md h3, .md h4 {
+      font-weight: 400;
+      margin: 8px 0 4px;
+      font-size: 1em;
+    }
+    .md ul, .md ol { margin: 4px 0 8px 22px; }
+    .md li { margin-bottom: 2px; }
+    .md a { color: var(--text); text-decoration: none; }
+    .md blockquote {
+      margin: 4px 0;
+      padding: 0;
+      border: none;
+      color: var(--text);
+    }
+    .md code {
+      background: transparent;
+      padding: 0;
+      border: none;
+      font-family: inherit;
+    }
+    .md pre {
+      margin: 6px 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      overflow-x: auto;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: 1.55;
+    }
+    .md pre code { background: transparent; padding: 0; border: none; }
+
+    .typing-cursor::after {
+      content: "|";
+      animation: blink 1s steps(1) infinite;
+      color: var(--text);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Seamless Inline Notepad Input */
+    .inline-composer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .pending-strip {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .pending-strip.has-items { display: flex; }
+
+    #promptInput {
+      width: 100%;
+      flex: 1;
+      min-height: 48px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-editor);
+      font-size: var(--editor-size);
+      line-height: 1.55;
+      overflow: hidden;
+    }
+
+    #promptInput::placeholder {
+      color: transparent;
+    }
+
+    /* Windows 11 Notepad Status Bar */
+    .statusbar {
+      height: 28px;
+      background: var(--statusbar-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .statusbar.hidden { display: none; }
+
+    .status-left, .status-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .status-sep {
+      width: 1px;
+      height: 13px;
+      background: var(--border-strong);
+    }
+
+    .status-stop {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      cursor: pointer;
+      display: none;
+      padding: 0;
+    }
+    .status-stop:hover { text-decoration: underline; }
+
+    .status-send {
+      display: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    /* Mobile responsive adjustments */
+    @media (max-width: 640px) {
+      .tabbar {
+        height: 40px;
+        padding: 0 6px;
+      }
+      .tabs-list {
+        max-width: calc(100% - 64px);
+        -webkit-overflow-scrolling: touch;
+      }
+      .tab {
+        height: 33px;
+        min-width: 84px;
+        max-width: 145px;
+        padding: 0 6px 0 10px;
+      }
+      .tab-close {
+        width: 24px;
+        height: 24px;
+        font-size: 15px;
+      }
+      .new-tab-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 18px;
+      }
+      .menubar {
+        height: 38px;
+        padding: 0 6px;
+      }
+      .menu-trigger {
+        height: 32px;
+        padding: 0 10px;
+        font-size: 14px;
+      }
+      .icon-btn {
+        width: 34px;
+        height: 32px;
+        font-size: 16px;
+      }
+      .dropdown {
+        min-width: 200px;
+        max-width: calc(100vw - 16px);
+      }
+      .dropdown-btn {
+        padding: 10px 12px;
+        font-size: 14px;
+      }
+      .shortcut {
+        display: none;
+      }
+      .editor-area {
+        padding: 10px 12px 24px;
+      }
+      #promptInput,
+      .field input,
+      .field select,
+      .field textarea {
+        font-size: 16px;
+      }
+      .statusbar {
+        height: auto;
+        min-height: 32px;
+        padding: 4px 10px calc(4px + env(safe-area-inset-bottom));
+        font-size: 11px;
+        gap: 8px;
+      }
+      .status-left, .status-right {
+        gap: 8px;
+        min-width: 0;
+      }
+      .status-left {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .hide-mobile {
+        display: none;
+      }
+      .status-send {
+        display: inline-block;
+      }
+      .modal-backdrop {
+        padding: 10px;
+        align-items: flex-end;
+      }
+      .modal {
+        max-width: 100%;
+        border-radius: 12px;
+      }
+      .modal-body {
+        max-height: 70dvh;
+        padding: 14px;
+      }
+      .modal-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Drag overlay */
+    body.drag-over::after {
+      content: "Drop file(s) into Notepad";
+      position: fixed;
+      inset: 10px;
+      border: 2px dashed var(--accent);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #1b1b1b;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      pointer-events: none;
+    }
+    [data-theme="dark"] body.drag-over::after {
+      background: rgba(32, 32, 32, 0.85);
+      color: #f3f3f3;
+    }
+
+    /* Settings Modal (Hidden until opened from File/Edit/Gear) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--menu-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      font-family: var(--font-ui);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--editor-bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 7px 9px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--statusbar-bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--menu-hover); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .checkbox-row input { width: auto; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--statusbar-bg);
+    }
+
+    .modal-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .modal-note a { color: var(--accent); text-decoration: none; }
+    .modal-note a:hover { text-decoration: underline; }
+
+    /* Full-Screen Background Image Mode */
+    .bg-layer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #000;
+    }
+    .bg-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .bg-spacer {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+      flex-shrink: 0;
+    }
+    .bg-hotspot {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      z-index: 60;
+      background: transparent;
+      border: none;
+      cursor: default;
+    }
+
+    body.bg-mode .tabbar,
+    body.bg-mode .menubar,
+    body.bg-mode .statusbar {
+      display: none !important;
+    }
+    body.bg-mode .bg-layer {
+      display: block;
+    }
+    body.bg-mode .bg-spacer {
+      display: block;
+    }
+    body.bg-mode .bg-hotspot {
+      display: block;
+    }
+    body.bg-mode .editor-area {
+      position: relative;
+      z-index: 10;
+      background: transparent;
+      padding: 0;
+    }
+    body.bg-mode .bg-chat-sheet {
+      background: var(--editor-bg);
+      padding: 14px 18px calc(28px + env(safe-area-inset-bottom));
+      min-height: 220px;
+    }
+    @media (max-width: 640px) {
+      body.bg-mode .bg-chat-sheet {
+        padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-screen Background Layer & Invisible Exit Hotspot (double-tap/click top-left or Ctrl+B) -->
+  <div class="bg-layer" id="bgLayer"><img id="bgImage" alt="" /></div>
+  <button class="bg-hotspot" id="bgHotspot" type="button" aria-label="Toggle Notepad UI"></button>
+  <input id="bgFileInput" type="file" accept="image/*" hidden />
+  <!-- Tab Bar -->
+  <div class="tabbar">
+    <div class="app-icon" title="Notepad">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="3" width="16" height="19" rx="2" fill="#2b88d8"/>
+        <rect x="6" y="5" width="12" height="15" rx="1" fill="#ffffff"/>
+        <rect x="7" y="1.5" width="2" height="3.5" rx="1" fill="#106ebe"/>
+        <rect x="11" y="1.5" width="2" height="3.5" rx="1" fill="#106ebe"/>
+        <rect x="15" y="1.5" width="2" height="3.5" rx="1" fill="#106ebe"/>
+        <rect x="8" y="8" width="8" height="1.4" rx="0.7" fill="#50a0e0"/>
+        <rect x="8" y="11" width="8" height="1.4" rx="0.7" fill="#50a0e0"/>
+        <rect x="8" y="14" width="5.5" height="1.4" rx="0.7" fill="#50a0e0"/>
+      </svg>
+    </div>
+    <div class="tabs-list" id="tabsList"></div>
+    <button class="new-tab-btn" id="newTabBtn" title="New tab (Ctrl+N)" type="button">+</button>
+  </div>
+
+  <!-- Menu Bar -->
+  <div class="menubar" id="menubar">
+    <div class="menu-left">
+      <div class="menu-item" data-menu="file">
+        <button class="menu-trigger" type="button">File</button>
+        <div class="dropdown">
+          <button class="dropdown-btn" id="mNewTab" type="button"><span>New tab</span><span class="shortcut">Ctrl+N</span></button>
+          <button class="dropdown-btn" id="mAttach" type="button"><span>Attach file...</span><span class="shortcut">Ctrl+O</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mSaveMd" type="button"><span>Save as .md</span><span class="shortcut">Ctrl+S</span></button>
+          <button class="dropdown-btn" id="mSaveTxt" type="button"><span>Save as .txt</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mSettings" type="button"><span>API Key &amp; Model...</span><span class="shortcut">Ctrl+,</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mCloseTab" type="button"><span>Close tab</span><span class="shortcut">Ctrl+W</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="edit">
+        <button class="menu-trigger" type="button">Edit</button>
+        <div class="dropdown">
+          <button class="dropdown-btn" id="mStop" type="button" disabled><span>Stop generating</span><span class="shortcut">Esc</span></button>
+          <button class="dropdown-btn" id="mClear" type="button"><span>Clear document</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mCopyLast" type="button"><span>Copy last reply</span></button>
+          <button class="dropdown-btn" id="mCopyAll" type="button"><span>Copy entire document</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mSystemPrompt" type="button"><span>System instruction...</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="view">
+        <button class="menu-trigger" type="button">View</button>
+        <div class="dropdown">
+          <button class="dropdown-btn" id="mZoomIn" type="button"><span>Zoom in</span><span class="shortcut">Ctrl++</span></button>
+          <button class="dropdown-btn" id="mZoomOut" type="button"><span>Zoom out</span><span class="shortcut">Ctrl+-</span></button>
+          <button class="dropdown-btn" id="mZoomReset" type="button"><span>Restore default zoom</span><span class="shortcut">Ctrl+0</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mWordWrap" type="button"><span><span class="check-mark" id="chkWrap">✓</span>Word wrap</span></button>
+          <button class="dropdown-btn" id="mStatusBar" type="button"><span><span class="check-mark" id="chkStatus">✓</span>Status bar</span></button>
+          <button class="dropdown-btn" id="mShowThoughts" type="button"><span><span class="check-mark" id="chkThoughts">✓</span>Show thinking</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mBackground" type="button"><span>Background...</span><span class="shortcut">Ctrl+B</span></button>
+          <button class="dropdown-btn" id="mClearBg" type="button" disabled><span>Clear background</span></button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-btn" id="mDarkMode" type="button"><span><span class="check-mark" id="chkDark"></span>Dark mode</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-right">
+      <button class="icon-btn" id="gearBtn" title="Settings (API Key &amp; Model)" type="button">⚙</button>
+    </div>
+  </div>
+
+  <!-- Hidden File Input (any file) -->
+  <input id="fileInput" type="file" multiple hidden />
+
+  <!-- Main Notepad Canvas -->
+  <main class="editor-area" id="editorArea">
+    <div class="document-flow" id="documentFlow">
+      <div class="bg-spacer" id="bgSpacer"></div>
+      <div class="bg-chat-sheet" id="bgChatSheet">
+        <div id="entriesContainer"></div>
+        <div class="inline-composer">
+          <div class="pending-strip" id="pendingStrip"></div>
+          <textarea id="promptInput" rows="2" enterkeyhint="send" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="statusbar" id="statusBar">
+    <div class="status-left">
+      <span id="lnColText">Ln 1, Col 1</span>
+      <span class="status-sep hide-mobile"></span>
+      <span id="charCountText" class="hide-mobile">0 characters</span>
+      <span class="status-sep"></span>
+      <span id="modeStatusText">Plain text</span>
+      <button class="status-stop" id="statusStopBtn" type="button">[Stop]</button>
+    </div>
+    <div class="status-right">
+      <button class="status-send" id="statusSendBtn" type="button">Send</button>
+      <span id="zoomText" class="hide-mobile">100%</span>
+      <span class="status-sep hide-mobile"></span>
+      <span class="hide-mobile">Windows (CRLF)</span>
+      <span class="status-sep hide-mobile"></span>
+      <span class="hide-mobile">UTF-8</span>
+    </div>
+  </footer>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <span id="settingsTitle">Settings</span>
+        <button class="icon-btn" id="closeSettingsBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="providerSelect">Provider</label>
+          <select id="providerSelect">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="grok">Grok (xAI)</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="apiKeyInput" id="apiKeyLabel">Gemini API Key</label>
+          <div class="row">
+            <input id="apiKeyInput" type="password" placeholder="Paste your API key..." autocomplete="off" spellcheck="false" />
+            <button class="btn" id="toggleKeyBtn" type="button" title="Show/Hide">👁</button>
+          </div>
+          <label class="checkbox-row" style="margin-top:4px;font-weight:400;">
+            <input id="rememberKeyCheckbox" type="checkbox" checked />
+            Save key in browser (localStorage)
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="modelSelect">Model</label>
+          <div class="row">
+            <select id="modelSelect"></select>
+            <button class="btn" id="refreshModelsBtn" type="button" title="Fetch models from API">↻</button>
+          </div>
+        </div>
+
+        <div class="field" id="customModelField" style="display:none;">
+          <label for="customModelInput" id="customModelLabel">Custom Model ID</label>
+          <input id="customModelInput" type="text" placeholder="Enter exact model ID" spellcheck="false" autocomplete="off" />
+        </div>
+
+        <div class="row">
+          <div class="field" id="thinkingField" style="flex:1;">
+            <label for="thinkingSelect">Thinking Level</label>
+            <select id="thinkingSelect">
+              <option value="minimal" selected>Minimal (Fastest)</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="auto">Model default</option>
+            </select>
+          </div>
+          <div class="field" style="width:120px;">
+            <label for="tempInput">Temperature</label>
+            <input id="tempInput" type="number" min="0" max="2" step="0.1" value="0.7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="systemPromptInput">System Instruction (optional)</label>
+          <textarea id="systemPromptInput" rows="3" placeholder="e.g., Be concise and direct."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-note">Get key at <a id="keyPortalLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a></span>
+        <button class="btn btn-primary" id="doneSettingsBtn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Elements
+      const tabsList = document.getElementById("tabsList");
+      const newTabBtn = document.getElementById("newTabBtn");
+      const menubar = document.getElementById("menubar");
+      const gearBtn = document.getElementById("gearBtn");
+      const fileInput = document.getElementById("fileInput");
+      const editorArea = document.getElementById("editorArea");
+      const entriesContainer = document.getElementById("entriesContainer");
+      const pendingStrip = document.getElementById("pendingStrip");
+      const promptInput = document.getElementById("promptInput");
+      const statusBar = document.getElementById("statusBar");
+      const lnColText = document.getElementById("lnColText");
+      const charCountText = document.getElementById("charCountText");
+      const modeStatusText = document.getElementById("modeStatusText");
+      const statusStopBtn = document.getElementById("statusStopBtn");
+      const statusSendBtn = document.getElementById("statusSendBtn");
+      const zoomText = document.getElementById("zoomText");
+
+      // Settings Modal
+      const settingsModal = document.getElementById("settingsModal");
+      const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+      const doneSettingsBtn = document.getElementById("doneSettingsBtn");
+      const providerSelect = document.getElementById("providerSelect");
+      const apiKeyLabel = document.getElementById("apiKeyLabel");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+      const rememberKeyCheckbox = document.getElementById("rememberKeyCheckbox");
+      const modelSelect = document.getElementById("modelSelect");
+      const refreshModelsBtn = document.getElementById("refreshModelsBtn");
+      const customModelField = document.getElementById("customModelField");
+      const customModelLabel = document.getElementById("customModelLabel");
+      const customModelInput = document.getElementById("customModelInput");
+      const thinkingField = document.getElementById("thinkingField");
+      const thinkingSelect = document.getElementById("thinkingSelect");
+      const tempInput = document.getElementById("tempInput");
+      const systemPromptInput = document.getElementById("systemPromptInput");
+      const keyPortalLink = document.getElementById("keyPortalLink");
+
+      // Menu buttons
+      const mNewTab = document.getElementById("mNewTab");
+      const mAttach = document.getElementById("mAttach");
+      const mSaveMd = document.getElementById("mSaveMd");
+      const mSaveTxt = document.getElementById("mSaveTxt");
+      const mSettings = document.getElementById("mSettings");
+      const mCloseTab = document.getElementById("mCloseTab");
+      const mStop = document.getElementById("mStop");
+      const mClear = document.getElementById("mClear");
+      const mCopyLast = document.getElementById("mCopyLast");
+      const mCopyAll = document.getElementById("mCopyAll");
+      const mSystemPrompt = document.getElementById("mSystemPrompt");
+      const mZoomIn = document.getElementById("mZoomIn");
+      const mZoomOut = document.getElementById("mZoomOut");
+      const mZoomReset = document.getElementById("mZoomReset");
+      const mWordWrap = document.getElementById("mWordWrap");
+      const mStatusBar = document.getElementById("mStatusBar");
+      const mShowThoughts = document.getElementById("mShowThoughts");
+      const mBackground = document.getElementById("mBackground");
+      const mClearBg = document.getElementById("mClearBg");
+      const mDarkMode = document.getElementById("mDarkMode");
+      const bgFileInput = document.getElementById("bgFileInput");
+      const bgImage = document.getElementById("bgImage");
+      const bgHotspot = document.getElementById("bgHotspot");
+      const chkWrap = document.getElementById("chkWrap");
+      const chkStatus = document.getElementById("chkStatus");
+      const chkThoughts = document.getElementById("chkThoughts");
+      const chkDark = document.getElementById("chkDark");
+
+      // Provider Definitions
+      const PROVIDERS = {
+        gemini: {
+          name: "Gemini",
+          keyLabel: "Gemini API Key",
+          keyPlaceholder: "Paste your Gemini API key...",
+          portalName: "Google AI Studio",
+          portalUrl: "https://aistudio.google.com/apikey",
+          defaultModels: [
+            { value: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Fastest / Free)" },
+            { value: "gemini-3.8-flash", label: "gemini-3.8-flash" },
+            { value: "gemini-3.6-flash", label: "gemini-3.6-flash" },
+            { value: "gemini-4-hydrogen", label: "gemini-4-hydrogen" },
+            { value: "gemini-4-neon", label: "gemini-4-neon" },
+            { value: "gemini-4-carbon", label: "gemini-4-carbon" }
+          ],
+          customPlaceholder: "e.g., gemini-3.5-flash-lite"
+        },
+        openai: {
+          name: "OpenAI",
+          keyLabel: "OpenAI API Key",
+          keyPlaceholder: "sk-...",
+          portalName: "OpenAI Platform",
+          portalUrl: "https://platform.openai.com/api-keys",
+          endpoint: "https://api.openai.com/v1/chat/completions",
+          modelsUrl: "https://api.openai.com/v1/models",
+          defaultModels: [
+            { value: "gpt-4.1-mini", label: "gpt-4.1-mini" },
+            { value: "gpt-4.1", label: "gpt-4.1" },
+            { value: "gpt-4o", label: "gpt-4o" },
+            { value: "gpt-4o-mini", label: "gpt-4o-mini" },
+            { value: "o3-mini", label: "o3-mini" }
+          ],
+          customPlaceholder: "e.g., gpt-4.1-mini"
+        },
+        anthropic: {
+          name: "Anthropic",
+          keyLabel: "Anthropic API Key",
+          keyPlaceholder: "sk-ant-...",
+          portalName: "Anthropic Console",
+          portalUrl: "https://console.anthropic.com/settings/keys",
+          endpoint: "https://api.anthropic.com/v1/messages",
+          modelsUrl: "https://api.anthropic.com/v1/models",
+          defaultModels: [
+            { value: "claude-sonnet-4-5", label: "claude-sonnet-4-5" },
+            { value: "claude-opus-4-5", label: "claude-opus-4-5" },
+            { value: "claude-haiku-4-5", label: "claude-haiku-4-5" },
+            { value: "claude-3-7-sonnet-latest", label: "claude-3-7-sonnet-latest" }
+          ],
+          customPlaceholder: "e.g., claude-sonnet-4-5"
+        },
+        grok: {
+          name: "Grok",
+          keyLabel: "xAI (Grok) API Key",
+          keyPlaceholder: "xai-...",
+          portalName: "xAI Console",
+          portalUrl: "https://console.x.ai/",
+          endpoint: "https://api.x.ai/v1/chat/completions",
+          modelsUrl: "https://api.x.ai/v1/models",
+          defaultModels: [
+            { value: "grok-3-mini", label: "grok-3-mini" },
+            { value: "grok-3", label: "grok-3" },
+            { value: "grok-2-vision-1212", label: "grok-2-vision-1212" }
+          ],
+          customPlaceholder: "e.g., grok-3"
+        },
+        deepseek: {
+          name: "DeepSeek",
+          keyLabel: "DeepSeek API Key",
+          keyPlaceholder: "sk-...",
+          portalName: "DeepSeek Platform",
+          portalUrl: "https://platform.deepseek.com/api_keys",
+          endpoint: "https://api.deepseek.com/chat/completions",
+          modelsUrl: "https://api.deepseek.com/models",
+          defaultModels: [
+            { value: "deepseek-chat", label: "deepseek-chat" },
+            { value: "deepseek-reasoner", label: "deepseek-reasoner" }
+          ],
+          customPlaceholder: "e.g., deepseek-chat"
+        }
+      };
+
+      // Storage keys
+      const STORE = {
+        provider: "ai_notepad_provider",
+        key: "gemini_chat_api_key",
+        remember: "gemini_chat_remember_key",
+        model: "gemini_chat_model",
+        customModel: "gemini_chat_custom_model",
+        system: "gemini_chat_system",
+        thinking: "gemini_chat_thinking",
+        temp: "gemini_chat_temp",
+        theme: "gemini_notepad_theme",
+        thoughts: "gemini_notepad_thoughts",
+        bg: "gemini_notepad_bg"
+      };
+
+      function keyStoreFor(provider) {
+        return provider === "gemini" ? STORE.key : `ai_notepad_key_${provider}`;
+      }
+      function modelStoreFor(provider) {
+        return provider === "gemini" ? STORE.model : `ai_notepad_model_${provider}`;
+      }
+      function customModelStoreFor(provider) {
+        return provider === "gemini" ? STORE.customModel : `ai_notepad_custom_model_${provider}`;
+      }
+
+      // Multi-tab state
+      let tabs = [];
+      let activeTabId = null;
+      let tabCounter = 1;
+      let zoomPct = 100;
+      let wordWrap = true;
+      let showStatusBar = true;
+      let showThoughts = true;
+      let bgDataUrl = "";
+      let bgMode = false;
+      let abortController = null;
+      let isGenerating = false;
+
+      function createTab(title = "Untitled") {
+        const id = "tab_" + (tabCounter++);
+        const tab = { id, title, history: [], pendingFiles: [], draft: "" };
+        tabs.push(tab);
+        activeTabId = id;
+        renderTabs();
+        renderActiveTab();
+        promptInput.focus();
+        return tab;
+      }
+
+      function getActiveTab() {
+        return tabs.find(t => t.id === activeTabId) || tabs[0];
+      }
+
+      function closeTab(id) {
+        if (isGenerating && id === activeTabId && abortController) abortController.abort();
+        const idx = tabs.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        tabs.splice(idx, 1);
+        if (!tabs.length) {
+          createTab("Untitled");
+          return;
+        }
+        if (activeTabId === id) {
+          activeTabId = tabs[Math.max(0, idx - 1)].id;
+        }
+        renderTabs();
+        renderActiveTab();
+      }
+
+      function renderTabs() {
+        tabsList.innerHTML = "";
+        for (const tab of tabs) {
+          const el = document.createElement("div");
+          el.className = "tab" + (tab.id === activeTabId ? " active" : "");
+          el.innerHTML = `<span class="tab-title"></span><button class="tab-close" type="button" title="Close tab">×</button>`;
+          el.querySelector(".tab-title").textContent = tab.title;
+          el.addEventListener("click", (e) => {
+            if (e.target.closest(".tab-close")) return;
+            if (isGenerating) return;
+            getActiveTab().draft = promptInput.value;
+            activeTabId = tab.id;
+            renderTabs();
+            renderActiveTab();
+            promptInput.focus();
+          });
+          el.querySelector(".tab-close").addEventListener("click", () => closeTab(tab.id));
+          tabsList.appendChild(el);
+        }
+        const active = getActiveTab();
+        document.title = `${active ? active.title : "Untitled"} - Notepad`;
+      }
+
+      function renderActiveTab() {
+        const tab = getActiveTab();
+        entriesContainer.innerHTML = "";
+        for (const msg of tab.history) {
+          appendEntryDOM(msg.role === "user" ? "user" : "assistant", {
+            text: msg.text || "",
+            thought: msg.thought || "",
+            attachments: msg.attachments || [],
+            isError: !!msg.isError
+          });
+        }
+        promptInput.value = tab.draft || "";
+        autoResize();
+        renderPending();
+        updateStatusCounts();
+        scrollToBottom();
+      }
+
+      function populateModelsForProvider(provider, customList = null) {
+        const cfg = PROVIDERS[provider] || PROVIDERS.gemini;
+        const list = customList || cfg.defaultModels;
+        modelSelect.innerHTML = "";
+        for (const item of list) {
+          const opt = document.createElement("option");
+          opt.value = typeof item === "string" ? item : item.value;
+          opt.textContent = typeof item === "string" ? item : item.label;
+          modelSelect.appendChild(opt);
+        }
+        const customOpt = document.createElement("option");
+        customOpt.value = "__custom__";
+        customOpt.textContent = "Custom...";
+        modelSelect.appendChild(customOpt);
+      }
+
+      function applyProviderUI(provider) {
+        const cfg = PROVIDERS[provider] || PROVIDERS.gemini;
+        apiKeyLabel.textContent = cfg.keyLabel;
+        apiKeyInput.placeholder = cfg.keyPlaceholder;
+        customModelLabel.textContent = `Custom ${cfg.name} Model ID`;
+        customModelInput.placeholder = cfg.customPlaceholder;
+        keyPortalLink.textContent = cfg.portalName;
+        keyPortalLink.href = cfg.portalUrl;
+        thinkingField.style.display = provider === "gemini" ? "flex" : "none";
+
+        populateModelsForProvider(provider);
+
+        if (rememberKeyCheckbox.checked) {
+          apiKeyInput.value = localStorage.getItem(keyStoreFor(provider)) || "";
+        } else {
+          apiKeyInput.value = "";
+        }
+
+        customModelInput.value = localStorage.getItem(customModelStoreFor(provider)) || "";
+        const savedModel = localStorage.getItem(modelStoreFor(provider));
+        if (savedModel && [...modelSelect.options].some(o => o.value === savedModel)) {
+          modelSelect.value = savedModel;
+        }
+        updateCustomModelVisibility();
+      }
+
+      // Settings load/save
+      function loadSettings() {
+        const remember = localStorage.getItem(STORE.remember);
+        rememberKeyCheckbox.checked = remember === null ? true : remember === "true";
+
+        const savedProvider = localStorage.getItem(STORE.provider);
+        if (savedProvider && PROVIDERS[savedProvider]) {
+          providerSelect.value = savedProvider;
+        }
+        applyProviderUI(providerSelect.value);
+
+        const savedThinking = localStorage.getItem(STORE.thinking);
+        if (savedThinking && [...thinkingSelect.options].some(o => o.value === savedThinking)) {
+          thinkingSelect.value = savedThinking;
+        }
+
+        systemPromptInput.value = localStorage.getItem(STORE.system) || "";
+        const savedTemp = localStorage.getItem(STORE.temp);
+        if (savedTemp !== null) tempInput.value = savedTemp;
+
+        const savedTheme = localStorage.getItem(STORE.theme) || "light";
+        applyTheme(savedTheme);
+
+        const savedThoughts = localStorage.getItem(STORE.thoughts);
+        showThoughts = savedThoughts === null ? true : savedThoughts === "true";
+        chkThoughts.textContent = showThoughts ? "✓" : "";
+
+        const savedBg = localStorage.getItem(STORE.bg);
+        if (savedBg) {
+          bgDataUrl = savedBg;
+          bgImage.src = bgDataUrl;
+          mClearBg.disabled = false;
+        }
+      }
+
+      function setBgMode(enabled) {
+        bgMode = enabled && !!bgDataUrl;
+        document.body.classList.toggle("bg-mode", bgMode);
+        if (bgMode) {
+          promptInput.blur();
+          editorArea.scrollTop = 0;
+        }
+      }
+
+      function applyBackgroundImage(dataUrl) {
+        bgDataUrl = dataUrl;
+        bgImage.src = dataUrl;
+        mClearBg.disabled = false;
+        try {
+          localStorage.setItem(STORE.bg, dataUrl);
+        } catch {
+          // Image too large for localStorage; still active for this session
+        }
+        setBgMode(true);
+      }
+
+      function clearBackgroundImage() {
+        bgDataUrl = "";
+        bgImage.removeAttribute("src");
+        mClearBg.disabled = true;
+        localStorage.removeItem(STORE.bg);
+        setBgMode(false);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        chkDark.textContent = theme === "dark" ? "✓" : "";
+        localStorage.setItem(STORE.theme, theme);
+      }
+
+      function saveApiKey() {
+        const provider = providerSelect.value;
+        if (rememberKeyCheckbox.checked) {
+          localStorage.setItem(keyStoreFor(provider), apiKeyInput.value.trim());
+        } else {
+          localStorage.removeItem(keyStoreFor(provider));
+        }
+      }
+
+      function openSettings(focusEl = apiKeyInput) {
+        closeMenus();
+        settingsModal.classList.add("open");
+        setTimeout(() => focusEl.focus(), 20);
+      }
+
+      function closeSettings() {
+        settingsModal.classList.remove("open");
+        promptInput.focus();
+      }
+
+      // Menu dropdown handling
+      function closeMenus() {
+        menubar.querySelectorAll(".menu-item.open").forEach(el => el.classList.remove("open"));
+      }
+
+      menubar.querySelectorAll(".menu-item").forEach(item => {
+        const trigger = item.querySelector(".menu-trigger");
+        trigger.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const wasOpen = item.classList.contains("open");
+          closeMenus();
+          if (!wasOpen) item.classList.add("open");
+        });
+        trigger.addEventListener("mouseenter", () => {
+          if (menubar.querySelector(".menu-item.open") && !item.classList.contains("open")) {
+            closeMenus();
+            item.classList.add("open");
+          }
+        });
+      });
+
+      document.addEventListener("click", () => closeMenus());
+
+      // Markdown renderer (XSS-safe)
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderMarkdown(raw) {
+        if (!raw) return "";
+        const codeBlocks = [];
+        let text = raw.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || "code", code: code.replace(/\n$/, "") });
+          return `\u0000CODEBLOCK_${idx}\u0000`;
+        });
+
+        text = escapeHtml(text);
+        text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        text = text.replace(/^#### (.*)$/gm, "<h4>$1</h4>");
+        text = text.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+        text = text.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+        text = text.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+        text = text.replace(/^&gt; (.*)$/gm, "<blockquote>$1</blockquote>");
+        text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+        const lines = text.split("\n");
+        let html = [];
+        let listType = null;
+        for (const line of lines) {
+          const ulMatch = line.match(/^\s*[-*]\s+(.*)$/);
+          const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+          if (ulMatch) {
+            if (listType !== "ul") {
+              if (listType) html.push(`</${listType}>`);
+              html.push("<ul>");
+              listType = "ul";
+            }
+            html.push(`<li>${ulMatch[1]}</li>`);
+          } else if (olMatch) {
+            if (listType !== "ol") {
+              if (listType) html.push(`</${listType}>`);
+              html.push("<ol>");
+              listType = "ol";
+            }
+            html.push(`<li>${olMatch[1]}</li>`);
+          } else {
+            if (listType) {
+              html.push(`</${listType}>`);
+              listType = null;
+            }
+            html.push(line);
+          }
+        }
+        if (listType) html.push(`</${listType}>`);
+
+        text = html.join("\n");
+        const blocks = text.split(/\n{2,}/);
+        text = blocks.map(block => {
+          const trimmed = block.trim();
+          if (!trimmed) return "";
+          if (/^<(h[1-4]|ul|ol|blockquote)/.test(trimmed) || /^\u0000CODEBLOCK_\d+\u0000$/.test(trimmed)) {
+            return trimmed;
+          }
+          return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+        }).join("\n");
+
+        text = text.replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => {
+          const { code } = codeBlocks[Number(idx)];
+          return `<pre><code>${escapeHtml(code)}</code></pre>`;
+        });
+        return text;
+      }
+
+      function stripExtension(name = "") {
+        return name.replace(/\.[^/.]+$/, "");
+      }
+
+      // Entry DOM
+      function appendEntryDOM(role, { text = "", thought = "", attachments = [], isError = false } = {}) {
+        const entry = document.createElement("div");
+        entry.className = `entry ${role}${isError ? " error" : ""}`;
+
+        if (attachments.length) {
+          const attDiv = document.createElement("div");
+          attDiv.className = "entry-attachments";
+          for (const att of attachments) {
+            const tag = document.createElement("div");
+            tag.className = "file-tag";
+            tag.textContent = stripExtension(att.name);
+            attDiv.appendChild(tag);
+          }
+          entry.appendChild(attDiv);
+        }
+
+        const thoughtDetails = document.createElement("details");
+        thoughtDetails.className = "thought-box";
+        thoughtDetails.style.display = (thought && showThoughts) ? "block" : "none";
+        thoughtDetails.innerHTML = `<summary>...</summary><div class="thought-content"></div>`;
+        const thoughtContent = thoughtDetails.querySelector(".thought-content");
+        thoughtContent.textContent = thought;
+        entry.appendChild(thoughtDetails);
+
+        const contentDiv = document.createElement("div");
+        if (role === "user") {
+          contentDiv.style.whiteSpace = "pre-wrap";
+          contentDiv.textContent = text;
+        } else {
+          contentDiv.className = "md";
+          contentDiv.innerHTML = renderMarkdown(text);
+        }
+        entry.appendChild(contentDiv);
+
+        entriesContainer.appendChild(entry);
+        scrollToBottom();
+        return { entry, contentDiv, thoughtDetails, thoughtContent };
+      }
+
+      entriesContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".copy-code-btn");
+        if (!btn) return;
+        const code = btn.closest(".code-block")?.querySelector("code")?.textContent || "";
+        navigator.clipboard.writeText(code);
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = "Copy"), 1200);
+      });
+
+      function scrollToBottom() {
+        if (bgMode) return;
+        editorArea.scrollTop = editorArea.scrollHeight;
+      }
+
+      function updateCustomModelVisibility() {
+        const isCustom = modelSelect.value === "__custom__";
+        customModelField.style.display = isCustom ? "flex" : "none";
+      }
+
+      function getActiveModel() {
+        const provider = providerSelect.value;
+        if (modelSelect.value === "__custom__") {
+          const custom = customModelInput.value.trim().replace(/^models\//, "");
+          return custom || PROVIDERS[provider].defaultModels[0].value;
+        }
+        return modelSelect.value;
+      }
+
+      function setGenerating(active) {
+        isGenerating = active;
+        promptInput.disabled = active;
+        mStop.disabled = !active;
+        statusStopBtn.style.display = active ? "inline" : "none";
+        statusSendBtn.style.visibility = active ? "hidden" : "visible";
+        if (!active) modeStatusText.textContent = "Plain text";
+      }
+
+      // Status bar counts (Ln, Col, characters)
+      function updateStatusCounts() {
+        const tab = getActiveTab();
+        const historyChars = tab.history.reduce((sum, m) => sum + (m.text?.length || 0), 0);
+        const totalChars = historyChars + promptInput.value.length;
+        charCountText.textContent = `${totalChars} character${totalChars === 1 ? "" : "s"}`;
+
+        const pos = promptInput.selectionStart || 0;
+        const before = promptInput.value.slice(0, pos);
+        const lines = before.split("\n");
+        const baseLines = tab.history.reduce((sum, m) => sum + ((m.text || "").split("\n").length), 0);
+        const ln = baseLines + lines.length;
+        const col = lines[lines.length - 1].length + 1;
+        lnColText.textContent = `Ln ${ln}, Col ${col}`;
+      }
+
+      function autoResize() {
+        promptInput.style.height = "auto";
+        promptInput.style.height = Math.max(48, promptInput.scrollHeight) + "px";
+      }
+
+      // Fetch models from the selected provider's API
+      async function fetchModels() {
+        const provider = providerSelect.value;
+        const cfg = PROVIDERS[provider];
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          alert(`Paste your ${cfg.name} API key first.`);
+          apiKeyInput.focus();
+          return;
+        }
+        refreshModelsBtn.disabled = true;
+        refreshModelsBtn.textContent = "…";
+        try {
+          let models = [];
+          if (provider === "gemini") {
+            const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+              headers: { "x-goog-api-key": apiKey }
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            models = (data.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+              .map(m => m.name.replace(/^models\//, ""))
+              .filter(name => name.startsWith("gemini"))
+              .sort((a, b) => b.localeCompare(a));
+          } else if (provider === "anthropic") {
+            const res = await fetch(cfg.modelsUrl, {
+              headers: {
+                "x-api-key": apiKey,
+                "anthropic-version": "2023-06-01",
+                "anthropic-dangerous-direct-browser-access": "true"
+              }
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            models = (data.data || []).map(m => m.id).filter(Boolean);
+          } else {
+            // OpenAI, Grok (xAI), DeepSeek
+            const res = await fetch(cfg.modelsUrl, {
+              headers: { "Authorization": `Bearer ${apiKey}` }
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            models = (data.data || []).map(m => m.id).filter(Boolean).sort((a, b) => b.localeCompare(a));
+          }
+
+          if (!models.length) throw new Error(`No ${cfg.name} models returned.`);
+          const prev = modelSelect.value;
+          populateModelsForProvider(provider, models);
+          if (prev === "__custom__" || models.includes(prev)) modelSelect.value = prev;
+          localStorage.setItem(modelStoreFor(provider), modelSelect.value);
+          updateCustomModelVisibility();
+        } catch (err) {
+          alert(`Could not load ${cfg.name} models: ${err.message}`);
+        } finally {
+          refreshModelsBtn.disabled = false;
+          refreshModelsBtn.textContent = "↻";
+        }
+      }
+
+      // Build provider-specific request payloads
+      function buildProviderRequest(provider, model, apiKey, tabHistory) {
+        const sysPrompt = systemPromptInput.value.trim();
+        const temp = parseFloat(tempInput.value);
+
+        if (provider === "gemini") {
+          const contents = tabHistory.map(m => {
+            if (m.role === "model") return { role: "model", parts: [{ text: m.text || "" }] };
+            const parts = [];
+            for (const att of (m.attachments || [])) {
+              if (att.kind === "text") {
+                parts.push({ text: `[Attached file: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\`` });
+              } else {
+                parts.push({ inlineData: { mimeType: att.mimeType, data: att.data } });
+              }
+            }
+            if (m.text) parts.push({ text: m.text });
+            return { role: "user", parts };
+          });
+
+          const payload = { contents, generationConfig: {} };
+          if (sysPrompt) payload.systemInstruction = { parts: [{ text: sysPrompt }] };
+          if (/^gemini-(2\.5|3|4)/i.test(model)) {
+            let level = thinkingSelect.value;
+            if (level === "minimal" && /^gemini-4/i.test(model)) level = "low";
+            if (level === "minimal") {
+              payload.generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+            } else {
+              payload.generationConfig.thinkingConfig = {
+                includeThoughts: true,
+                ...(level !== "auto" ? { thinkingLevel: level } : {})
+              };
+            }
+          }
+          if (!Number.isNaN(temp) && !/^gemini-(3\.6|4)/i.test(model)) {
+            payload.generationConfig.temperature = Math.min(2, Math.max(0, temp));
+          }
+          return {
+            url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: payload
+          };
+        }
+
+        if (provider === "anthropic") {
+          const messages = tabHistory.map(m => {
+            if (m.role === "model") return { role: "assistant", content: m.text || "" };
+            const content = [];
+            for (const att of (m.attachments || [])) {
+              if (att.kind === "text") {
+                content.push({ type: "text", text: `[Attached file: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\`` });
+              } else if (att.mimeType?.startsWith("image/")) {
+                content.push({ type: "image", source: { type: "base64", media_type: att.mimeType, data: att.data } });
+              } else if (att.mimeType === "application/pdf") {
+                content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: att.data } });
+              }
+            }
+            if (m.text) content.push({ type: "text", text: m.text });
+            return { role: "user", content: content.length === 1 && content[0].type === "text" ? content[0].text : content };
+          });
+
+          const payload = { model, max_tokens: 8192, stream: true, messages };
+          if (sysPrompt) payload.system = sysPrompt;
+          if (!Number.isNaN(temp)) payload.temperature = Math.min(1, Math.max(0, temp));
+          return {
+            url: PROVIDERS.anthropic.endpoint,
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": apiKey,
+              "anthropic-version": "2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true"
+            },
+            body: payload
+          };
+        }
+
+        // OpenAI, Grok (xAI), DeepSeek (OpenAI-compatible Chat Completions)
+        const messages = [];
+        if (sysPrompt) messages.push({ role: "system", content: sysPrompt });
+        for (const m of tabHistory) {
+          if (m.role === "model") {
+            messages.push({ role: "assistant", content: m.text || "" });
+            continue;
+          }
+          const atts = m.attachments || [];
+          const hasBinary = atts.some(a => a.kind !== "text");
+          if (!hasBinary) {
+            const combined = [
+              ...atts.map(a => `[Attached file: ${a.name}]\n\`\`\`\n${a.textContent}\n\`\`\``),
+              ...(m.text ? [m.text] : [])
+            ].join("\n\n");
+            messages.push({ role: "user", content: combined });
+          } else {
+            const content = [];
+            for (const att of atts) {
+              if (att.kind === "text") {
+                content.push({ type: "text", text: `[Attached file: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\`` });
+              } else if (att.mimeType?.startsWith("image/")) {
+                content.push({ type: "image_url", image_url: { url: `data:${att.mimeType};base64,${att.data}` } });
+              } else if (provider === "openai" && att.mimeType === "application/pdf") {
+                content.push({ type: "file", file: { filename: att.name, file_data: `data:application/pdf;base64,${att.data}` } });
+              } else {
+                content.push({ type: "text", text: `[Attached binary file: ${att.name} (${att.mimeType})]` });
+              }
+            }
+            if (m.text) content.push({ type: "text", text: m.text });
+            messages.push({ role: "user", content });
+          }
+        }
+
+        const payload = { model, messages, stream: true };
+        if (!Number.isNaN(temp) && !/^o[134]/i.test(model) && model !== "deepseek-reasoner") {
+          payload.temperature = Math.min(2, Math.max(0, temp));
+        }
+        return {
+          url: PROVIDERS[provider].endpoint,
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: payload
+        };
+      }
+
+      // Send message & stream
+      async function sendMessage() {
+        if (isGenerating) return;
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          openSettings(apiKeyInput);
+          return;
+        }
+
+        const tab = getActiveTab();
+        const text = promptInput.value.trim();
+        const attachments = [...tab.pendingFiles];
+        if (!text && !attachments.length) return;
+
+        // Auto-title tab on first message like Notepad
+        if (tab.history.length === 0 && text) {
+          tab.title = text.slice(0, 22).replace(/\s+/g, " ") + (text.length > 22 ? "…" : "");
+          renderTabs();
+        }
+
+        promptInput.value = "";
+        tab.draft = "";
+        tab.pendingFiles = [];
+        autoResize();
+        renderPending();
+
+        tab.history.push({ role: "user", text, attachments });
+        appendEntryDOM("user", { text, attachments });
+        updateStatusCounts();
+
+        // Log prompt to browser console
+        console.log("[PROMPT]", text || "(file only)");
+        if (attachments.length) {
+          console.log("[ATTACHMENTS]", attachments.map(a => a.name));
+        }
+
+        // In Background mode, jump immediately to the very top so only the full image is visible
+        if (bgMode) {
+          promptInput.blur();
+          editorArea.scrollTop = 0;
+        }
+
+        const assistantUI = appendEntryDOM("assistant", { text: "" });
+        assistantUI.contentDiv.classList.add("typing-cursor");
+
+        setGenerating(true);
+        abortController = new AbortController();
+
+        const provider = providerSelect.value;
+        const model = getActiveModel();
+        const req = buildProviderRequest(provider, model, apiKey, tab.history);
+
+        let fullText = "";
+        let fullThought = "";
+        let finishReason = "";
+        const returnedInlineFiles = [];
+        let phase = "Connecting";
+        const startTime = Date.now();
+        const timerId = setInterval(() => {
+          const secs = Math.floor((Date.now() - startTime) / 1000);
+          modeStatusText.textContent = `${phase}... (${secs}s)`;
+        }, 500);
+        modeStatusText.textContent = "Connecting...";
+
+        function appendThought(chunkText) {
+          phase = "Thinking";
+          fullThought += chunkText;
+          if (showThoughts) assistantUI.thoughtDetails.style.display = "block";
+          assistantUI.thoughtContent.textContent = fullThought;
+        }
+
+        function appendText(chunkText) {
+          phase = "Streaming";
+          fullText += chunkText;
+          assistantUI.contentDiv.innerHTML = renderMarkdown(fullText);
+        }
+
+        function processSseLine(rawLine) {
+          const line = rawLine.trim();
+          if (!line.startsWith("data:")) return;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr || jsonStr === "[DONE]") return;
+
+          const chunk = JSON.parse(jsonStr);
+          if (chunk.error?.message) throw new Error(chunk.error.message);
+
+          if (provider === "gemini") {
+            if (chunk.promptFeedback?.blockReason) {
+              throw new Error(`Blocked: ${chunk.promptFeedback.blockReason}`);
+            }
+            const cand = chunk.candidates?.[0];
+            if (cand?.finishReason) finishReason = cand.finishReason;
+            const parts = cand?.content?.parts || [];
+            for (const part of parts) {
+              if (part.thought && part.text) {
+                appendThought(part.text);
+              } else if (part.text) {
+                appendText(part.text);
+              } else if (part.inlineData?.data) {
+                phase = "Streaming";
+                returnedInlineFiles.push({
+                  mimeType: part.inlineData.mimeType || "application/octet-stream",
+                  data: part.inlineData.data
+                });
+              }
+            }
+          } else if (provider === "anthropic") {
+            if (chunk.type === "error") throw new Error(chunk.error?.message || "Anthropic API error");
+            if (chunk.type === "content_block_delta") {
+              if (chunk.delta?.type === "thinking_delta" && chunk.delta.thinking) {
+                appendThought(chunk.delta.thinking);
+              } else if (chunk.delta?.type === "text_delta" && chunk.delta.text) {
+                appendText(chunk.delta.text);
+              }
+            } else if (chunk.type === "message_delta" && chunk.delta?.stop_reason) {
+              finishReason = chunk.delta.stop_reason;
+            }
+          } else {
+            // OpenAI, Grok, DeepSeek
+            const choice = chunk.choices?.[0];
+            if (choice?.finish_reason) finishReason = choice.finish_reason;
+            const delta = choice?.delta;
+            if (delta?.reasoning_content) appendThought(delta.reasoning_content);
+            if (delta?.content) appendText(delta.content);
+          }
+          scrollToBottom();
+        }
+
+        try {
+          const res = await fetch(req.url, {
+            method: "POST",
+            headers: req.headers,
+            body: JSON.stringify(req.body),
+            signal: abortController.signal
+          });
+
+          if (!res.ok) {
+            let errMsg = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              errMsg = errJson.error?.message || errJson.message || errMsg;
+            } catch {}
+            throw new Error(errMsg);
+          }
+
+          phase = "Waiting";
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) {
+              buffer += decoder.decode();
+              if (buffer.trim()) {
+                for (const line of buffer.split(/\r?\n/)) {
+                  try { processSseLine(line); } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
+                }
+              }
+              break;
+            }
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || "";
+            for (const rawLine of lines) {
+              try { processSseLine(rawLine); } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
+            }
+          }
+
+          if (!fullText && !fullThought && !returnedInlineFiles.length) {
+            fullText = finishReason ? `(No text returned: ${finishReason})` : "(Empty response)";
+            assistantUI.contentDiv.innerHTML = renderMarkdown(fullText);
+          }
+
+          tab.history.push({ role: "model", text: fullText, thought: fullThought });
+          console.log("[RESULT]", fullText);
+          autoDownloadResultFiles(text, fullText, returnedInlineFiles);
+        } catch (err) {
+          if (err.name === "AbortError") {
+            if (fullText) {
+              tab.history.push({ role: "model", text: fullText, thought: fullThought });
+              console.log("[RESULT (stopped)]", fullText);
+            } else {
+              assistantUI.entry.remove();
+            }
+          } else {
+            tab.history.pop();
+            assistantUI.entry.classList.add("error");
+            assistantUI.contentDiv.textContent = `Error: ${err.message}`;
+            console.error("[ERROR]", err.message);
+          }
+        } finally {
+          clearInterval(timerId);
+          assistantUI.contentDiv.classList.remove("typing-cursor");
+          setGenerating(false);
+          abortController = null;
+          updateStatusCounts();
+          if (bgMode) {
+            editorArea.scrollTop = 0;
+          } else {
+            promptInput.focus();
+          }
+        }
+      }
+
+      // Auto-download files returned by Gemini (inlineData binaries or file code blocks)
+      const LANG_TO_EXT = {
+        python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", ts: "ts",
+        tsx: "tsx", jsx: "jsx", html: "html", htm: "html", css: "css", scss: "scss",
+        json: "json", csv: "csv", xml: "xml", yaml: "yaml", yml: "yml", toml: "toml",
+        sql: "sql", sh: "sh", bash: "sh", powershell: "ps1", ps1: "ps1", bat: "bat",
+        prolog: "pl", pl: "pl", java: "java", c: "c", cpp: "cpp", "c++": "cpp",
+        csharp: "cs", cs: "cs", go: "go", rust: "rs", rs: "rs", php: "php", rb: "rb",
+        ruby: "rb", swift: "swift", kotlin: "kt", r: "r", markdown: "md", md: "md",
+        txt: "txt", text: "txt", plaintext: "txt"
+      };
+
+      const MIME_TO_EXT = {
+        "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg",
+        "application/pdf": "pdf", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/wav": "wav", "audio/ogg": "ogg",
+        "video/mp4": "mp4", "video/webm": "webm", "text/plain": "txt", "text/csv": "csv",
+        "text/html": "html", "application/json": "json", "application/zip": "zip"
+      };
+
+      function triggerBlobDownload(blob, filename) {
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        console.log("[AUTO-DOWNLOAD]", filename);
+      }
+
+      function downloadBase64File(base64, mimeType, filename) {
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        triggerBlobDownload(new Blob([bytes], { type: mimeType }), filename);
+      }
+
+      function sanitizeFilename(name) {
+        return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim();
+      }
+
+      function autoDownloadResultFiles(userPrompt, fullText, inlineFiles) {
+        const queue = [];
+
+        // 1. Always download any binary/media files returned via inlineData
+        inlineFiles.forEach((f, i) => {
+          const ext = MIME_TO_EXT[(f.mimeType || "").toLowerCase()] || "bin";
+          queue.push(() => downloadBase64File(f.data, f.mimeType, `file_${Date.now()}_${i + 1}.${ext}`));
+        });
+
+        // 2. Detect file code blocks in text response
+        if (fullText) {
+          const promptWantsFile = /\b(file|download|save|export|generate\s+a?\s*\w*\s*file|create\s+a?\s*\w*\s*file|make\s+a?\s*\w*\s*file)\b/i.test(userPrompt)
+            || /\b[\w-]+\.(txt|md|csv|json|xml|yaml|yml|html|css|js|ts|py|pl|java|c|cpp|cs|go|rs|php|sql|sh|ps1|bat)\b/i.test(userPrompt);
+          const promptFilenameMatch = userPrompt.match(/\b([\w-]+\.(?:txt|md|csv|json|xml|yaml|yml|html|css|js|ts|tsx|jsx|py|pl|java|c|cpp|cs|go|rs|php|sql|sh|ps1|bat))\b/i);
+
+          const fenceRegex = /```([^\n`]*)\n([\s\S]*?)```/g;
+          let match;
+          let blockIdx = 0;
+
+          while ((match = fenceRegex.exec(fullText)) !== null) {
+            blockIdx++;
+            const header = (match[1] || "").trim();
+            const code = match[2];
+            if (!code.trim()) continue;
+
+            let filename = "";
+
+            // Check fence header for filename (e.g., `python:app.py`, `app.py`, `filename="app.py"`)
+            const headerFile = header.match(/(?:filename\s*=\s*["']?|^[\w+-]+:|^\s*)([\w.-]+\.[a-zA-Z0-9]{1,8})(?:["']|\s|$)/);
+            if (headerFile) {
+              filename = headerFile[1];
+            } else {
+              // Check the line immediately preceding the code block
+              const beforeText = fullText.slice(0, match.index).trimEnd();
+              const prevLine = (beforeText.split("\n").pop() || "").trim();
+              const prevFile = prevLine.match(/(?:file\s*:\s*|filename\s*:\s*|^#+\s*|^\*{1,2}|^`)([\w.-]+\.[a-zA-Z0-9]{1,8})(?:\*{1,2}|`|\s*:?\s*$)/i);
+              if (prevFile) filename = prevFile[1];
+            }
+
+            if (!filename && promptWantsFile) {
+              if (promptFilenameMatch && blockIdx === 1) {
+                filename = promptFilenameMatch[1];
+              } else {
+                const lang = header.split(/[\s:]+/)[0].toLowerCase();
+                const ext = LANG_TO_EXT[lang] || "txt";
+                filename = `file_${blockIdx}.${ext}`;
+              }
+            }
+
+            if (filename) {
+              const safeName = sanitizeFilename(filename);
+              queue.push(() => triggerBlobDownload(new Blob([code], { type: "text/plain;charset=utf-8" }), safeName));
+            }
+          }
+        }
+
+        // Trigger downloads with slight stagger so browser allows multiple files
+        queue.forEach((fn, idx) => setTimeout(fn, idx * 180));
+      }
+
+      // Any-file attachments
+      const MAX_INLINE_BYTES = 20 * 1024 * 1024;
+      const TEXT_EXTENSIONS = new Set([
+        "txt","md","markdown","csv","tsv","json","jsonl","xml","yaml","yml","toml","ini","env","cfg","conf","log",
+        "html","htm","css","scss","less","js","mjs","cjs","ts","tsx","jsx","py","rb","php","java","kt","kts",
+        "c","h","cpp","hpp","cc","cs","go","rs","swift","scala","r","sql","sh","bash","zsh","ps1","bat","cmd",
+        "dockerfile","makefile","gitignore","graphql","gql","vue","svelte","lua","pl","dart","ex","exs","tf"
+      ]);
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function isLikelyTextFile(file) {
+        const mime = (file.type || "").toLowerCase();
+        if (mime.startsWith("text/") || mime === "application/json" || mime === "application/xml" || mime === "application/javascript") return true;
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        return TEXT_EXTENSIONS.has(ext);
+      }
+
+      function inferMimeType(file) {
+        if (file.type) return file.type;
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const map = {
+          pdf: "application/pdf",
+          png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+          mp3: "audio/mp3", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac",
+          mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime"
+        };
+        return map[ext] || "application/octet-stream";
+      }
+
+      function handleFiles(fileList) {
+        const tab = getActiveTab();
+        for (const file of fileList) {
+          if (file.size > MAX_INLINE_BYTES) {
+            alert(`"${file.name}" exceeds 20 MB.`);
+            continue;
+          }
+          if (isLikelyTextFile(file)) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              tab.pendingFiles.push({ name: file.name, size: file.size, mimeType: file.type || "text/plain", kind: "text", textContent: reader.result });
+              renderPending();
+            };
+            reader.readAsText(file);
+          } else {
+            const mimeType = inferMimeType(file);
+            const isImage = mimeType.startsWith("image/");
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = reader.result;
+              tab.pendingFiles.push({
+                name: file.name,
+                size: file.size,
+                mimeType,
+                kind: isImage ? "image" : "binary",
+                data: dataUrl.split(",")[1],
+                dataUrl: isImage ? dataUrl : null
+              });
+              renderPending();
+            };
+            reader.readAsDataURL(file);
+          }
+        }
+      }
+
+      function renderPending() {
+        const tab = getActiveTab();
+        pendingStrip.innerHTML = "";
+        pendingStrip.classList.toggle("has-items", tab.pendingFiles.length > 0);
+        tab.pendingFiles.forEach((att, idx) => {
+          const tag = document.createElement("span");
+          tag.className = "file-tag";
+          tag.innerHTML = `${escapeHtml(stripExtension(att.name))} <button type="button" title="Remove">×</button>`;
+          tag.querySelector("button").addEventListener("click", () => {
+            tab.pendingFiles.splice(idx, 1);
+            renderPending();
+          });
+          pendingStrip.appendChild(tag);
+        });
+      }
+
+      // Export helpers
+      function exportDocument(ext) {
+        const tab = getActiveTab();
+        if (!tab.history.length) return;
+        const content = tab.history.map(m => m.text || "").join("\n\n");
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${tab.title.replace(/[^a-z0-9_-]+/gi, "_") || "notes"}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      function setZoom(pct) {
+        zoomPct = Math.min(250, Math.max(50, pct));
+        document.documentElement.style.setProperty("--editor-size", `${(14 * zoomPct / 100).toFixed(1)}px`);
+        zoomText.textContent = `${zoomPct}%`;
+        autoResize();
+      }
+
+      // Click anywhere in empty editor space focuses the cursor (disabled on bg-spacer so top stays on image)
+      editorArea.addEventListener("click", (e) => {
+        if (e.target === editorArea || e.target.id === "documentFlow" || e.target.id === "bgChatSheet" || e.target.classList.contains("inline-composer")) {
+          if (!bgMode || e.target.id === "bgChatSheet" || e.target.classList.contains("inline-composer")) {
+            promptInput.focus();
+          }
+        }
+      });
+
+      // Menu Actions
+      newTabBtn.addEventListener("click", () => { if (!isGenerating) { getActiveTab().draft = promptInput.value; createTab(); } });
+      mNewTab.addEventListener("click", () => { closeMenus(); if (!isGenerating) { getActiveTab().draft = promptInput.value; createTab(); } });
+      mAttach.addEventListener("click", () => { closeMenus(); fileInput.click(); });
+      mSaveMd.addEventListener("click", () => { closeMenus(); exportDocument("md"); });
+      mSaveTxt.addEventListener("click", () => { closeMenus(); exportDocument("txt"); });
+      mSettings.addEventListener("click", () => openSettings(apiKeyInput));
+      gearBtn.addEventListener("click", () => openSettings(apiKeyInput));
+      mCloseTab.addEventListener("click", () => { closeMenus(); closeTab(activeTabId); });
+
+      mStop.addEventListener("click", () => { closeMenus(); if (abortController) abortController.abort(); });
+      statusStopBtn.addEventListener("click", () => { if (abortController) abortController.abort(); });
+      statusSendBtn.addEventListener("click", () => sendMessage());
+
+      mClear.addEventListener("click", () => {
+        closeMenus();
+        if (isGenerating && abortController) abortController.abort();
+        const tab = getActiveTab();
+        tab.history = [];
+        tab.pendingFiles = [];
+        tab.draft = "";
+        tab.title = "Untitled";
+        renderTabs();
+        renderActiveTab();
+      });
+
+      mCopyLast.addEventListener("click", () => {
+        closeMenus();
+        const tab = getActiveTab();
+        const last = [...tab.history].reverse().find(m => m.role === "model");
+        if (last?.text) navigator.clipboard.writeText(last.text);
+      });
+
+      mCopyAll.addEventListener("click", () => {
+        closeMenus();
+        const tab = getActiveTab();
+        const all = tab.history.map(m => m.text || "").join("\n\n");
+        if (all) navigator.clipboard.writeText(all);
+      });
+
+      mSystemPrompt.addEventListener("click", () => openSettings(systemPromptInput));
+
+      mZoomIn.addEventListener("click", () => { closeMenus(); setZoom(zoomPct + 10); });
+      mZoomOut.addEventListener("click", () => { closeMenus(); setZoom(zoomPct - 10); });
+      mZoomReset.addEventListener("click", () => { closeMenus(); setZoom(100); });
+
+      mWordWrap.addEventListener("click", () => {
+        closeMenus();
+        wordWrap = !wordWrap;
+        chkWrap.textContent = wordWrap ? "✓" : "";
+        editorArea.classList.toggle("nowrap", !wordWrap);
+      });
+
+      mStatusBar.addEventListener("click", () => {
+        closeMenus();
+        showStatusBar = !showStatusBar;
+        chkStatus.textContent = showStatusBar ? "✓" : "";
+        statusBar.classList.toggle("hidden", !showStatusBar);
+      });
+
+      mShowThoughts.addEventListener("click", () => {
+        closeMenus();
+        showThoughts = !showThoughts;
+        chkThoughts.textContent = showThoughts ? "✓" : "";
+        localStorage.setItem(STORE.thoughts, String(showThoughts));
+        renderActiveTab();
+      });
+
+      mBackground.addEventListener("click", () => {
+        closeMenus();
+        bgFileInput.click();
+      });
+
+      bgFileInput.addEventListener("change", () => {
+        const file = bgFileInput.files?.[0];
+        bgFileInput.value = "";
+        if (!file || !file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = () => applyBackgroundImage(reader.result);
+        reader.readAsDataURL(file);
+      });
+
+      mClearBg.addEventListener("click", () => {
+        closeMenus();
+        clearBackgroundImage();
+      });
+
+      // Double-tap / double-click top-left invisible hotspot to toggle back to Notepad UI
+      let lastHotspotTap = 0;
+      bgHotspot.addEventListener("click", () => {
+        const now = Date.now();
+        if (now - lastHotspotTap < 400) {
+          setBgMode(false);
+          lastHotspotTap = 0;
+        } else {
+          lastHotspotTap = now;
+        }
+      });
+
+      mDarkMode.addEventListener("click", () => {
+        closeMenus();
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      // Settings modal events
+      closeSettingsBtn.addEventListener("click", closeSettings);
+      doneSettingsBtn.addEventListener("click", closeSettings);
+      settingsModal.addEventListener("click", (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+      apiKeyInput.addEventListener("input", saveApiKey);
+      rememberKeyCheckbox.addEventListener("change", () => {
+        localStorage.setItem(STORE.remember, String(rememberKeyCheckbox.checked));
+        saveApiKey();
+      });
+      toggleKeyBtn.addEventListener("click", () => {
+        apiKeyInput.type = apiKeyInput.type === "password" ? "text" : "password";
+      });
+      providerSelect.addEventListener("change", () => {
+        localStorage.setItem(STORE.provider, providerSelect.value);
+        applyProviderUI(providerSelect.value);
+      });
+
+      modelSelect.addEventListener("change", () => {
+        localStorage.setItem(modelStoreFor(providerSelect.value), modelSelect.value);
+        updateCustomModelVisibility();
+        if (modelSelect.value === "__custom__") customModelInput.focus();
+      });
+      customModelInput.addEventListener("input", () => {
+        localStorage.setItem(customModelStoreFor(providerSelect.value), customModelInput.value.trim());
+      });
+      refreshModelsBtn.addEventListener("click", fetchModels);
+      thinkingSelect.addEventListener("change", () => localStorage.setItem(STORE.thinking, thinkingSelect.value));
+      systemPromptInput.addEventListener("input", () => localStorage.setItem(STORE.system, systemPromptInput.value));
+      tempInput.addEventListener("change", () => localStorage.setItem(STORE.temp, tempInput.value));
+
+      // File upload / paste / drag-and-drop
+      fileInput.addEventListener("change", () => {
+        handleFiles(fileInput.files);
+        fileInput.value = "";
+      });
+
+      promptInput.addEventListener("paste", (e) => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        const files = [];
+        for (const item of items) {
+          if (item.kind === "file") {
+            const f = item.getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (files.length) handleFiles(files);
+      });
+
+      let dragDepth = 0;
+      window.addEventListener("dragenter", (e) => {
+        if (e.dataTransfer?.types?.includes("Files")) {
+          e.preventDefault();
+          dragDepth++;
+          document.body.classList.add("drag-over");
+        }
+      });
+      window.addEventListener("dragover", (e) => {
+        if (e.dataTransfer?.types?.includes("Files")) e.preventDefault();
+      });
+      window.addEventListener("dragleave", () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) document.body.classList.remove("drag-over");
+      });
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        document.body.classList.remove("drag-over");
+        if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
+      });
+
+      // Input & Keyboard Shortcuts
+      promptInput.addEventListener("input", () => {
+        autoResize();
+        updateStatusCounts();
+      });
+      promptInput.addEventListener("keyup", updateStatusCounts);
+      promptInput.addEventListener("click", updateStatusCounts);
+
+      promptInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (settingsModal.classList.contains("open")) {
+            closeSettings();
+          } else if (isGenerating && abortController) {
+            abortController.abort();
+          } else {
+            closeMenus();
+          }
+        } else if (e.ctrlKey && e.key.toLowerCase() === "o") {
+          e.preventDefault();
+          fileInput.click();
+        } else if (e.ctrlKey && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          exportDocument("md");
+        } else if (e.ctrlKey && e.key.toLowerCase() === "b") {
+          e.preventDefault();
+          if (bgMode) {
+            setBgMode(false);
+          } else if (bgDataUrl) {
+            setBgMode(true);
+          } else {
+            bgFileInput.click();
+          }
+        } else if (e.ctrlKey && e.key === ",") {
+          e.preventDefault();
+          openSettings(apiKeyInput);
+        } else if (e.ctrlKey && (e.key === "=" || e.key === "+")) {
+          e.preventDefault();
+          setZoom(zoomPct + 10);
+        } else if (e.ctrlKey && e.key === "-") {
+          e.preventDefault();
+          setZoom(zoomPct - 10);
+        } else if (e.ctrlKey && e.key === "0") {
+          e.preventDefault();
+          setZoom(100);
+        }
+      });
+
+      loadSettings();
+      createTab("Untitled");
+    })();
+  </script>
+</body>
+</html>
